@@ -120,7 +120,9 @@ export function SearchModal({
             <div className="max-h-[380px] overflow-y-auto p-3 sm:p-4 space-y-1.5">
               {results.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                  &ldquo;{query}&rdquo; নামে কোনো পণ্য পাওয়া যায়নি।
+                  {products.length === 0
+                    ? 'নতুন কালেকশন খুব শিগগিরই আসছে।'
+                    : `“${query}” নামে কোনো পণ্য পাওয়া যায়নি।`}
                 </p>
               ) : (
                 results.map((item) => {

@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { HERO_CAMPAIGN_IMAGE, formatBdt } from '../data/products';
 import { getDiscountPercent } from '../services/googleSheets';
 import type { Product } from '../types/store';
+import { MagneticButton } from './MagneticButton';
 
 interface HeroSectionProps {
   featuredProducts: Product[];
@@ -236,55 +237,61 @@ export function HeroSection({
             </AnimatePresence>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <motion.button
-                type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={current.id !== 'campaign' && current.product ? () => onQuickViewProduct(current.product!) : onNewArrivals}
-                className="royal-btn inline-flex h-11 sm:h-12 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-white cursor-pointer whitespace-nowrap"
-              >
-                {current.id !== 'campaign' ? 'এখনই অর্ডার করুন' : 'নতুন কালেকশন দেখুন'}
-                <ArrowRight className="h-4 w-4" />
-              </motion.button>
-              <motion.button
-                type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={onExplore}
-                className="inline-flex h-11 sm:h-12 items-center rounded-xl border border-white/30 bg-white/10 backdrop-blur-md px-5 text-sm font-semibold text-white hover:bg-white/20 cursor-pointer whitespace-nowrap transition-colors"
-              >
-                সব পোশাক
-              </motion.button>
+              <MagneticButton strength={0.2}>
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={current.id !== 'campaign' && current.product ? () => onQuickViewProduct(current.product!) : onNewArrivals}
+                  className="royal-btn inline-flex h-11 sm:h-12 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-white cursor-pointer whitespace-nowrap"
+                >
+                  {current.id !== 'campaign' ? 'এখনই অর্ডার করুন' : 'নতুন কালেকশন দেখুন'}
+                  <ArrowRight className="h-4 w-4" />
+                </motion.button>
+              </MagneticButton>
+              <MagneticButton strength={0.18}>
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={onExplore}
+                  className="inline-flex h-11 sm:h-12 items-center rounded-xl border border-white/30 bg-white/10 backdrop-blur-md px-5 text-sm font-semibold text-white hover:bg-white/20 cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  সব পোশাক
+                </motion.button>
+              </MagneticButton>
             </div>
           </div>
 
           {/* Slide Indicators */}
-          <div className="pointer-events-auto flex items-center gap-2">
-            {slides.map((slide, i) => {
-              const active = i === activeIndex;
-              return (
-                <button
-                  key={`dot-${slide.id}`}
-                  type="button"
-                  onClick={() => setActiveIndex(i)}
-                  aria-label={`${slide.title} স্লাইড`}
-                  className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 cursor-pointer ${
-                    active ? 'w-11 bg-white/30' : 'w-3 bg-white/25 hover:bg-white/50'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      key={`bar-${activeIndex}`}
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: 4.5, ease: 'linear' }}
-                      className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-[#0052CC] to-[#00A3FF]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {slides.length > 1 && (
+            <div className="pointer-events-auto flex items-center gap-2">
+              {slides.map((slide, i) => {
+                const active = i === activeIndex;
+                return (
+                  <button
+                    key={`dot-${slide.id}`}
+                    type="button"
+                    onClick={() => setActiveIndex(i)}
+                    aria-label={`${slide.title} স্লাইড`}
+                    className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 cursor-pointer ${
+                      active ? 'w-11 bg-white/30' : 'w-3 bg-white/25 hover:bg-white/50'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        key={`bar-${activeIndex}`}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 4.5, ease: 'linear' }}
+                        className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-[#0052CC] to-[#00A3FF]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </motion.div>
       </div>
 

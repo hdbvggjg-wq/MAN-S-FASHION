@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { StudioPlateVariant } from '../types/store';
 
@@ -189,12 +190,20 @@ export function StudioGarmentPlate({
       <div
         className={`relative overflow-hidden bg-[#0E1729] ring-1 ring-inset ring-white/25 dark:ring-white/20 ${className}`}
       >
-        {!isLoaded && (
-          <div
-            className="absolute inset-0 bg-gradient-to-br from-[#13203A] via-[#0E1729] to-[#0A1120] animate-pulse"
-            aria-hidden="true"
-          />
-        )}
+        <AnimatePresence>
+          {!isLoaded && (
+            <motion.div
+              key="img-skeleton"
+              initial={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+              className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-br from-[#13203A] via-[#0E1729] to-[#0A1120] overflow-hidden"
+              aria-hidden="true"
+            >
+              <div className="h-full w-full animate-pulse bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
+            </motion.div>
+          )}
+        </AnimatePresence>
         <img
           ref={imgRef}
           src={src}
@@ -205,8 +214,8 @@ export function StudioGarmentPlate({
           fetchPriority={highPriority ? 'high' : 'auto'}
           onLoad={() => setIsLoaded(true)}
           onError={() => setImgFailed(true)}
-          className={`h-full w-full object-cover object-center contrast-[1.04] saturate-[1.06] transition-opacity duration-300 ${
-            isLoaded ? 'opacity-100' : 'opacity-0'
+          className={`h-full w-full object-cover object-center contrast-[1.04] saturate-[1.06] transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            isLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.035]'
           } ${imageClassName}`}
         />
         {/* Studio bottom vignette for depth */}

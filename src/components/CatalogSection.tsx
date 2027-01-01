@@ -1,10 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, Heart, Ruler, ShoppingBag, Star } from 'lucide-react';
+import { Eye, Ruler, ShoppingBag, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { formatBdt } from '../data/products';
 import { getDiscountPercent } from '../services/googleSheets';
 import type { CategoryId, CategoryOption, Product, SizeOption } from '../types/store';
+import { LiquidHeartButton } from './LiquidHeartButton';
+import { MagneticButton } from './MagneticButton';
 import { StudioGarmentPlate } from './StudioGarmentPlate';
+import { VelocityTiltCard } from './VelocityTiltCard';
 
 interface CatalogSectionProps {
   products: Product[];
@@ -16,7 +19,7 @@ interface CatalogSectionProps {
   onSelectCategory: (id: CategoryId) => void;
   onClearNewOnly: () => void;
   onToggleWishlist: (productId: string) => void;
-  onQuickView: (product: Product) => void;
+  onQuickView: (product: Product, originRect?: DOMRect | null) => void;
   onOrderClick: (product: Product, size: SizeOption) => void;
   onOpenSizeGuide: () => void;
 }
@@ -109,8 +112,13 @@ export function CatalogSection({
             )}
 
             {hasAnyDiscount && (
-              <button
+              <motion.button
+                key={`discount-toggle-${discountOnly}`}
                 type="button"
+                initial={{ scaleX: 1.12, scaleY: 0.9 }}
+                animate={{ scaleX: 1, scaleY: 1 }}
+                whileTap={{ scaleX: 1.1, scaleY: 0.88 }}
+                transition={{ type: 'spring', stiffness: 460, damping: 18 }}
                 onClick={() => setDiscountOnly((prev) => !prev)}
                 className={`inline-flex h-10 items-center rounded-lg border px-3.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   discountOnly
@@ -119,7 +127,7 @@ export function CatalogSection({
                 }`}
               >
                 ছাড়ের পণ্য
-              </button>
+              </motion.button>
             )}
 
             <button
@@ -148,151 +156,177 @@ export function CatalogSection({
           </div>
         </motion.div>
 
-        {/* Animated Dynamic Category Tabs */}
-        <div
-          className="mt-7 flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar border-b border-slate-200/70 dark:border-white/10"
-          role="tablist"
-          aria-label="পণ্যের ক্যাটাগরি"
-        >
-          {categories.map((category) => {
-            const isActive = activeCategory === category.id && !showNewOnly;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  onClearNewOnly();
-                  onSelectCategory(category.id);
-                }}
-                className={`relative whitespace-nowrap shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-white'
-                    : 'text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="activeCategoryPill"
-                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#0052CC] to-[#00A3FF] shadow-[0_6px_20px_-6px_rgba(0,119,230,0.55)]"
-                  />
-                )}
-                <span className="relative z-10">{category.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Skeleton Loader while fetching live Google Sheet catalog */}
-        {isLoading ? (
+        {/* Animated Dynamic Category Tabs (only shown when live products exist) */}
+        {categories.length > 1 && (
           <div
-            className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7"
-            aria-busy="true"
-            aria-label="পণ্য লোড হচ্ছে"
+            className="mt-7 flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar border-b border-slate-200/70 dark:border-white/10"
+            role="tablist"
+            aria-label="পণ্যের ক্যাটাগরি"
           >
-            {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
-              <div
-                key={`skeleton-${i}`}
-                className="flex flex-col overflow-hidden rounded-2xl glass-panel animate-pulse"
-              >
-                <div className="aspect-[4/3] w-full bg-slate-200/80 dark:bg-white/[0.06]" />
-                <div className="flex flex-1 flex-col p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="h-3 w-28 rounded bg-slate-200/80 dark:bg-white/[0.08]" />
-                    <div className="h-3 w-10 rounded bg-slate-200/80 dark:bg-white/[0.08]" />
-                  </div>
-                  <div className="h-5 w-3/4 rounded bg-slate-200/90 dark:bg-white/[0.1]" />
-                  <div className="h-5 w-24 rounded bg-slate-200/80 dark:bg-white/[0.08]" />
-                  <div className="flex gap-1.5 pt-1">
-                    {Array.from({ length: 4 }).map((__, s) => (
-                      <div
-                        key={`skel-size-${s}`}
-                        className="h-8 w-10 rounded-lg bg-slate-200/75 dark:bg-white/[0.06]"
-                      />
-                    ))}
-                  </div>
-                  <div className="mt-auto flex gap-2.5 pt-3">
-                    <div className="h-10 flex-1 rounded-xl bg-slate-200/90 dark:bg-white/[0.09]" />
-                    <div className="h-10 w-20 rounded-xl bg-slate-200/75 dark:bg-white/[0.06]" />
+            {categories.map((category) => {
+              const isActive = activeCategory === category.id && !showNewOnly;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    onClearNewOnly();
+                    onSelectCategory(category.id);
+                  }}
+                  className={`relative whitespace-nowrap shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'text-white'
+                      : 'text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeCategoryPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.85 }}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#0052CC] to-[#00A3FF] shadow-[0_6px_20px_-6px_rgba(0,119,230,0.55)]"
+                    />
+                  )}
+                  <span className="relative z-10">{category.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Smooth Skeleton Handoff into Live Product Grid */}
+        <AnimatePresence mode="wait">
+          {isLoading ? (
+            <motion.div
+              key="catalog-skeleton"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7"
+              aria-busy="true"
+              aria-label="পণ্য লোড হচ্ছে"
+            >
+              {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
+                <div
+                  key={`skeleton-${i}`}
+                  className="flex flex-col overflow-hidden rounded-2xl glass-panel animate-pulse"
+                >
+                  <div className="aspect-[4/3] w-full bg-slate-200/80 dark:bg-white/[0.06]" />
+                  <div className="flex flex-1 flex-col p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="h-3 w-28 rounded bg-slate-200/80 dark:bg-white/[0.08]" />
+                      <div className="h-3 w-10 rounded bg-slate-200/80 dark:bg-white/[0.08]" />
+                    </div>
+                    <div className="h-5 w-3/4 rounded bg-slate-200/90 dark:bg-white/[0.1]" />
+                    <div className="h-5 w-24 rounded bg-slate-200/80 dark:bg-white/[0.08]" />
+                    <div className="flex gap-1.5 pt-1">
+                      {Array.from({ length: 4 }).map((__, s) => (
+                        <div
+                          key={`skel-size-${s}`}
+                          className="h-8 w-10 rounded-lg bg-slate-200/75 dark:bg-white/[0.06]"
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-auto flex gap-2.5 pt-3">
+                      <div className="h-10 flex-1 rounded-xl bg-slate-200/90 dark:bg-white/[0.09]" />
+                      <div className="h-10 w-20 rounded-xl bg-slate-200/75 dark:bg-white/[0.06]" />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="mt-12 rounded-2xl glass-panel p-12 text-center">
-            <p className="text-base font-medium text-[#0F172A] dark:text-slate-200">
-              এই ফিল্টারে এখনো কোনো পণ্য পাওয়া যায়নি।
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setDiscountOnly(false);
-                onClearNewOnly();
-                onSelectCategory('all');
-              }}
-              className="mt-4 royal-btn inline-flex h-10 items-center rounded-lg px-5 text-sm font-semibold text-white cursor-pointer"
+              ))}
+            </motion.div>
+          ) : products.length === 0 ? (
+            <motion.div
+              key="catalog-awaiting-sheet"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-10 rounded-2xl glass-panel px-6 py-14 text-center"
             >
-              সব পণ্য দেখুন
-            </button>
-          </div>
-        ) : (
-          <motion.div
-            layout
-            className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7"
-          >
-            <AnimatePresence mode="popLayout">
-              {filteredProducts.map((product, index) => {
-                const isWishlisted = wishlistIds.includes(product.id);
-                const chosenSize = getActiveSize(product);
-                const discountPct = getDiscountPercent(product.price, product.oldPrice);
-                const savings =
-                  discountPct !== null && product.oldPrice
-                    ? product.oldPrice - product.price
-                    : 0;
-                const isSoldOut = !product.inStock;
+              <ShoppingBag className="mx-auto h-10 w-10 text-[#0052CC]/60 dark:text-[#7DD3FC]/70" />
+              <p className="mt-4 font-display text-lg font-semibold text-[#0F172A] dark:text-white">
+                নতুন কালেকশন আসছে
+              </p>
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">
+                খুব শিগগিরই নতুন পোশাক যুক্ত করা হবে। আপডেট জানতে আমাদের সাথে থাকুন।
+              </p>
+            </motion.div>
+          ) : filteredProducts.length === 0 ? (
+            <motion.div
+              key="catalog-empty"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-12 rounded-2xl glass-panel p-12 text-center"
+            >
+              <p className="text-base font-medium text-[#0F172A] dark:text-slate-200">
+                এই ফিল্টারে এখনো কোনো পণ্য পাওয়া যায়নি।
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscountOnly(false);
+                  onClearNewOnly();
+                  onSelectCategory('all');
+                }}
+                className="mt-4 royal-btn inline-flex h-10 items-center rounded-lg px-5 text-sm font-semibold text-white cursor-pointer"
+              >
+                সব পণ্য দেখুন
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="catalog-grid"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+              layout
+              className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7"
+            >
+              <AnimatePresence mode="popLayout">
+                {filteredProducts.map((product, index) => {
+                  const isWishlisted = wishlistIds.includes(product.id);
+                  const chosenSize = getActiveSize(product);
+                  const discountPct = getDiscountPercent(product.price, product.oldPrice);
+                  const savings =
+                    discountPct !== null && product.oldPrice
+                      ? product.oldPrice - product.price
+                      : 0;
+                  const isSoldOut = !product.inStock;
 
-                return (
-                  <motion.article
-                    key={product.id}
-                    layout
-                    initial={{ opacity: 0, y: 24, scale: 0.97 }}
-                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    viewport={{ once: true, amount: 0.08 }}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 230,
-                      damping: 26,
-                      delay: (index % 3) * 0.06,
-                    }}
-                    style={{ '--sheen-delay': `${(index % 6) * 0.7}s` } as React.CSSProperties}
-                    className={`group relative flex flex-col overflow-hidden rounded-2xl glass-panel metallic-card-shimmer card-ambient-light transition-transform duration-200 ${
-                      isSoldOut ? 'opacity-90' : 'hover:-translate-y-1'
-                    }`}
-                  >
-                    {/* Subtle periodic lighting beam gliding across the whole card */}
-                    <span className="card-ambient-sweep" aria-hidden="true" />
-
-                    {/* Studio-Lit Image Frame */}
-                    <div
-                      onClick={() => onQuickView(product)}
-                      className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden"
+                  return (
+                    <VelocityTiltCard
+                      key={product.id}
+                      disabled={isSoldOut}
+                      maxTilt={6}
+                      style={{ '--sheen-delay': `${(index % 6) * 0.7}s` } as React.CSSProperties}
+                      className={`group relative flex flex-col overflow-hidden rounded-2xl glass-panel metallic-card-shimmer card-ambient-light ${
+                        isSoldOut ? 'opacity-90' : ''
+                      }`}
                     >
-                      <StudioGarmentPlate
-                        src={product.image}
-                        alt={product.name}
-                        variant={product.plateVariant}
-                        ambientDelay={`${(index % 6) * 0.7}s`}
-                        eager={index < 4}
-                        highPriority={index < 2}
-                        className={`h-full w-full ${isSoldOut ? 'opacity-70 grayscale-[0.25]' : ''}`}
-                        imageClassName={`transition-transform duration-500 ${
-                          isSoldOut ? '' : 'group-hover:scale-105'
-                        }`}
-                      />
+                      {/* Subtle periodic lighting beam gliding across the whole card */}
+                      <span className="card-ambient-sweep" aria-hidden="true" />
+
+                      {/* Studio-Lit Image Frame */}
+                      <div
+                        onClick={(e) => onQuickView(product, e.currentTarget.getBoundingClientRect())}
+                        className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden"
+                      >
+                        <StudioGarmentPlate
+                          src={product.image}
+                          alt={product.name}
+                          variant={product.plateVariant}
+                          ambientDelay={`${(index % 6) * 0.7}s`}
+                          eager={index < 4}
+                          highPriority={index < 2}
+                          className={`h-full w-full ${isSoldOut ? 'opacity-70 grayscale-[0.25]' : ''}`}
+                          imageClassName={`transition-transform duration-500 ${
+                            isSoldOut ? '' : 'group-hover:scale-105'
+                          }`}
+                        />
 
                       {/* Single clean top-left tag: Sold Out OR Discount % (or optional badge if no discount) */}
                       <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 pr-12">
@@ -311,21 +345,19 @@ export function CatalogSection({
                         ) : null}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={(e) => {
+                      <LiquidHeartButton
+                        active={isWishlisted}
+                        onToggle={(e) => {
                           e.stopPropagation();
                           onToggleWishlist(product.id);
                         }}
-                        aria-label={isWishlisted ? 'পছন্দ থেকে সরান' : 'পছন্দের তালিকায় রাখুন'}
-                        className={`absolute top-3 right-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg border backdrop-blur-md transition-colors cursor-pointer ${
+                        ariaLabel={isWishlisted ? 'পছন্দ থেকে সরান' : 'পছন্দের তালিকায় রাখুন'}
+                        className={`absolute top-3 right-3 z-10 h-9 w-9 rounded-lg border backdrop-blur-md transition-colors ${
                           isWishlisted
-                            ? 'border-[#00A3FF]/70 bg-[#0052CC]/85 text-white'
+                            ? 'border-rose-400/70 bg-[#060B19]/80 text-white'
                             : 'border-white/20 bg-[#060B19]/65 text-slate-200 hover:border-white/40 hover:text-white'
                         }`}
-                      >
-                        <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-current' : ''}`} />
-                      </button>
+                      />
 
                       {/* Subtle Desktop Hover Preview Cue */}
                       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 hidden sm:flex justify-center opacity-0 translate-y-2 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0">
@@ -350,7 +382,7 @@ export function CatalogSection({
 
                       <button
                         type="button"
-                        onClick={() => onQuickView(product)}
+                        onClick={(e) => onQuickView(product, e.currentTarget.getBoundingClientRect())}
                         className="mt-1.5 py-1 text-left font-display text-lg font-semibold leading-[1.45] text-[#0F172A] transition-colors hover:text-[#0052CC] dark:text-white dark:hover:text-[#7DD3FC] cursor-pointer"
                       >
                         {product.name}
@@ -372,7 +404,7 @@ export function CatalogSection({
                         )}
                       </div>
 
-                      {/* Size Selector */}
+                      {/* Size Selector with Tab Pill Glide */}
                       <div className="mt-4 flex flex-wrap items-center gap-1.5">
                         {product.sizes.map((size) => {
                           const active = chosenSize === size && !isSoldOut;
@@ -384,15 +416,22 @@ export function CatalogSection({
                               onClick={() =>
                                 setSelectedSizes((prev) => ({ ...prev, [product.id]: size }))
                               }
-                              className={`h-8 min-w-[38px] rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                              className={`relative h-8 min-w-[38px] rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
                                 isSoldOut
                                   ? 'cursor-not-allowed border-slate-200/70 bg-slate-100/60 text-slate-400 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-500'
                                   : active
-                                    ? 'cursor-pointer border-[#0052CC] bg-[#0052CC] text-white dark:border-[#00A3FF] dark:bg-[#0052CC]/55'
+                                    ? 'cursor-pointer border-transparent text-white'
                                     : 'cursor-pointer border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-white/12 dark:bg-white/5 dark:text-slate-300 dark:hover:border-white/30 dark:hover:text-white'
                               }`}
                             >
-                              {size}
+                              {active && (
+                                <motion.span
+                                  layoutId={`card-size-pill-${product.id}`}
+                                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                                  className="absolute inset-0 rounded-lg bg-[#0052CC] dark:bg-[#0077E6] shadow-[0_4px_12px_-4px_rgba(0,82,204,0.55)]"
+                                />
+                              )}
+                              <span className="relative z-10">{size}</span>
                             </button>
                           );
                         })}
@@ -409,31 +448,34 @@ export function CatalogSection({
                             স্টক শেষ
                           </button>
                         ) : (
-                          <motion.button
-                            type="button"
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => onOrderClick(product, chosenSize)}
-                            className="royal-btn flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white cursor-pointer whitespace-nowrap"
-                          >
-                            <ShoppingBag className="h-4 w-4" />
-                            অর্ডার করুন
-                          </motion.button>
+                          <MagneticButton className="flex-1" strength={0.16}>
+                            <motion.button
+                              type="button"
+                              whileTap={{ scale: 0.96 }}
+                              onClick={() => onOrderClick(product, chosenSize)}
+                              className="royal-btn flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white cursor-pointer whitespace-nowrap"
+                            >
+                              <ShoppingBag className="h-4 w-4" />
+                              অর্ডার করুন
+                            </motion.button>
+                          </MagneticButton>
                         )}
                         <button
                           type="button"
-                          onClick={() => onQuickView(product)}
+                          onClick={(e) => onQuickView(product, e.currentTarget.getBoundingClientRect())}
                           className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:text-[#0F172A] dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:border-white/35 dark:hover:text-white cursor-pointer whitespace-nowrap"
                         >
                           বিস্তারিত
                         </button>
                       </div>
                     </div>
-                  </motion.article>
-                );
-              })}
-            </AnimatePresence>
-          </motion.div>
-        )}
+                    </VelocityTiltCard>
+                  );
+                })}
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

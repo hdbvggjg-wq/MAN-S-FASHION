@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowUpRight, Move, RotateCcw, SunMedium } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { SHOWROOM_HOTSPOTS, SHOWROOM_IMAGE, formatBdt } from '../data/products';
+import { SHOWROOM_IMAGE, formatBdt } from '../data/products';
 import type { Product } from '../types/store';
 import { StudioGarmentPlate } from './StudioGarmentPlate';
 
@@ -20,17 +20,17 @@ const MOODS: {
   {
     id: 'cobalt',
     label: 'নীল আলো',
-    overlayClass: 'bg-gradient-to-t from-[#060B19]/75 via-[#0052CC]/18 to-[#060B19]/35',
+    overlayClass: 'bg-gradient-to-t from-[#060B19]/42 via-[#0052CC]/10 to-transparent',
   },
   {
     id: 'silver',
     label: 'সাদা আলো',
-    overlayClass: 'bg-gradient-to-t from-[#0F172A]/65 via-slate-300/12 to-white/10',
+    overlayClass: 'bg-gradient-to-t from-[#0F172A]/28 via-transparent to-white/10',
   },
   {
     id: 'obsidian',
     label: 'ডিম লাইট',
-    overlayClass: 'bg-gradient-to-t from-black/85 via-slate-950/35 to-black/45',
+    overlayClass: 'bg-gradient-to-t from-black/70 via-slate-950/28 to-black/32',
   },
 ];
 
@@ -79,16 +79,23 @@ export function VirtualShowroomSection({
 
   const currentMood = MOODS.find((m) => m.id === mood) ?? MOODS[0];
 
-  const hotspotProducts = SHOWROOM_HOTSPOTS.map((hs, index) => {
-    const matched = products.find((p) => p.id === hs.productId);
-    const product = matched ?? products[index];
-    return {
-      hotspot: matched ? hs : { ...hs, label: product?.name ?? hs.label },
-      product,
-    };
-  }).filter((entry): entry is { hotspot: (typeof SHOWROOM_HOTSPOTS)[number]; product: Product } =>
-    Boolean(entry.product),
-  );
+  const SHOWROOM_SPOTS = [
+    { id: 'spot-1', xPercent: 13, yPercent: 52 },
+    { id: 'spot-2', xPercent: 25, yPercent: 50 },
+    { id: 'spot-3', xPercent: 50, yPercent: 62 },
+    { id: 'spot-4', xPercent: 87, yPercent: 53 },
+  ];
+
+  const hotspotProducts = products.slice(0, SHOWROOM_SPOTS.length).map((product, index) => ({
+    hotspot: {
+      id: `${SHOWROOM_SPOTS[index].id}-${product.id}`,
+      productId: product.id,
+      label: product.name,
+      xPercent: SHOWROOM_SPOTS[index].xPercent,
+      yPercent: SHOWROOM_SPOTS[index].yPercent,
+    },
+    product,
+  }));
 
   return (
     <section
@@ -179,12 +186,12 @@ export function VirtualShowroomSection({
           >
             <img
               src={SHOWROOM_IMAGE}
-              alt="MAN'S FASHION Store Lookbook"
+              alt="MAN'S FASHION শোরুম — ঈশ্বরগঞ্জ, তারুন্দিয়া, ময়মনসিংহ"
               referrerPolicy="no-referrer"
               loading="lazy"
               decoding="async"
               draggable={false}
-              className="h-full w-full object-cover object-center contrast-[1.04] saturate-[1.06]"
+              className="h-full w-full object-cover object-center contrast-[1.03] saturate-[1.04]"
             />
             <div
               className={`pointer-events-none absolute inset-0 transition-colors duration-500 ${currentMood.overlayClass}`}
@@ -215,35 +222,37 @@ export function VirtualShowroomSection({
         </motion.div>
 
         {/* Quick Index with Studio Previews */}
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {hotspotProducts.map(({ hotspot, product }, idx) => (
-            <button
-              key={`index-${hotspot.id}`}
-              type="button"
-              onClick={() => onInspectProduct(product)}
-              style={{ '--sheen-delay': `${idx * 0.75}s` } as React.CSSProperties}
-              className="group relative flex items-center gap-3 rounded-xl glass-panel card-ambient-light p-2.5 pr-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#0052CC]/50 dark:hover:border-[#00A3FF]/50 cursor-pointer"
-            >
-              <span className="card-ambient-sweep" aria-hidden="true" />
-              <StudioGarmentPlate
-                src={product.image}
-                alt={product.name}
-                variant={product.plateVariant}
-                ambientDelay={`${idx * 0.75}s`}
-                className="relative z-10 h-14 w-16 shrink-0 rounded-lg"
-              />
-              <div className="relative z-10 min-w-0 flex-1">
-                <p className="truncate py-1 text-sm font-semibold leading-[1.5] text-[#0F172A] dark:text-slate-100 group-hover:text-[#0052CC] dark:group-hover:text-[#7DD3FC] transition-colors">
-                  {product.name}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {formatBdt(product.price)} · {product.categoryLabel}
-                </p>
-              </div>
-              <ArrowUpRight className="relative z-10 h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0052CC] dark:group-hover:text-[#00A3FF]" />
-            </button>
-          ))}
-        </div>
+        {hotspotProducts.length > 0 && (
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {hotspotProducts.map(({ hotspot, product }, idx) => (
+              <button
+                key={`index-${hotspot.id}`}
+                type="button"
+                onClick={() => onInspectProduct(product)}
+                style={{ '--sheen-delay': `${idx * 0.75}s` } as React.CSSProperties}
+                className="group relative flex items-center gap-3 rounded-xl glass-panel card-ambient-light p-2.5 pr-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#0052CC]/50 dark:hover:border-[#00A3FF]/50 cursor-pointer"
+              >
+                <span className="card-ambient-sweep" aria-hidden="true" />
+                <StudioGarmentPlate
+                  src={product.image}
+                  alt={product.name}
+                  variant={product.plateVariant}
+                  ambientDelay={`${idx * 0.75}s`}
+                  className="relative z-10 h-14 w-16 shrink-0 rounded-lg"
+                />
+                <div className="relative z-10 min-w-0 flex-1">
+                  <p className="truncate py-1 text-sm font-semibold leading-[1.5] text-[#0F172A] dark:text-slate-100 group-hover:text-[#0052CC] dark:group-hover:text-[#7DD3FC] transition-colors">
+                    {product.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {formatBdt(product.price)} · {product.categoryLabel}
+                  </p>
+                </div>
+                <ArrowUpRight className="relative z-10 h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0052CC] dark:group-hover:text-[#00A3FF]" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

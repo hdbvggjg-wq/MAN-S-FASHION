@@ -1,4 +1,3 @@
-import { PRODUCTS } from '../data/products';
 import type { CategoryOption, Product, StudioPlateVariant } from '../types/store';
 
 export const GOOGLE_SHEET_CSV_URL =
@@ -64,9 +63,14 @@ function parseCsvRows(csvText: string): string[][] {
   return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
 }
 
+function toEnglishDigits(input: string): string {
+  const bn = '০১২৩৪৫৬৭৮৯';
+  return input.replace(/[০-৯]/g, (d) => String(bn.indexOf(d)));
+}
+
 function parsePrice(raw: string | undefined): number | null {
   if (!raw) return null;
-  const cleaned = raw.replace(/[৳$,\s]/g, '');
+  const cleaned = toEnglishDigits(raw).replace(/[৳$,\s]/g, '');
   if (!cleaned) return null;
   const num = Number(cleaned);
   return Number.isFinite(num) && num >= 0 ? Math.round(num) : null;
@@ -160,16 +164,16 @@ function mapCsvToProducts(rows: string[][]): Product[] {
   const colIndex = (candidates: string[]) =>
     headerRow.findIndex((header) => candidates.includes(header));
 
-  const idxId = colIndex(['id', 'sku', 'code']);
-  const idxName = colIndex(['name', 'title', 'product', 'productname']);
-  const idxCategory = colIndex(['category', 'cat', 'type']);
-  const idxPrice = colIndex(['price', 'saleprice', 'currentprice']);
-  const idxOldPrice = colIndex(['oldprice', 'regularprice', 'compareatprice', 'mrp', 'originalprice']);
-  const idxSizes = colIndex(['sizes', 'size']);
-  const idxFabric = colIndex(['fabric', 'material', 'details', 'description']);
-  const idxImage = colIndex(['imageurl', 'image', 'photo', 'img']);
-  const idxBadge = colIndex(['badge', 'tag', 'label']);
-  const idxInStock = colIndex(['instock', 'stock', 'available', 'availability']);
+  const idxId = colIndex(['id', 'sku', 'code', 'আইডি', 'কোড']);
+  const idxName = colIndex(['name', 'title', 'product', 'productname', 'নাম', 'পণ্য']);
+  const idxCategory = colIndex(['category', 'cat', 'type', 'ক্যাটাগরি', 'ধরন']);
+  const idxPrice = colIndex(['price', 'saleprice', 'currentprice', 'দাম', 'মূল্য']);
+  const idxOldPrice = colIndex(['oldprice', 'regularprice', 'compareatprice', 'mrp', 'originalprice', 'আগেরদাম']);
+  const idxSizes = colIndex(['sizes', 'size', 'সাইজ']);
+  const idxFabric = colIndex(['fabric', 'material', 'details', 'description', 'কাপড়', 'বিবরণ']);
+  const idxImage = colIndex(['imageurl', 'image', 'photo', 'img', 'ছবি']);
+  const idxBadge = colIndex(['badge', 'tag', 'label', 'ব্যাজ']);
+  const idxInStock = colIndex(['instock', 'stock', 'available', 'availability', 'স্টক']);
 
   const parsed: Product[] = [];
 
@@ -268,13 +272,13 @@ export async function fetchLiveCatalog(signal?: AbortSignal): Promise<CatalogFet
     const liveProducts = mapCsvToProducts(rows);
 
     if (liveProducts.length === 0) {
-      return { products: PRODUCTS, source: 'fallback' };
+      return { products: [], source: 'sheet' };
     }
     return { products: liveProducts, source: 'sheet' };
   } catch (err) {
     if ((err as { name?: string })?.name === 'AbortError') {
       throw err;
     }
-    return { products: PRODUCTS, source: 'fallback' };
+    return { products: [], source: 'fallback' };
   }
 }

@@ -61,6 +61,7 @@ export default function App() {
   const [showNewOnly, setShowNewOnly] = useState(false);
 
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [quickViewOrigin, setQuickViewOrigin] = useState<{ x: number; y: number } | null>(null);
   const [orderPopupState, setOrderPopupState] = useState<{
     product: Product;
     size: SizeOption;
@@ -389,6 +390,18 @@ export default function App() {
     [showToast],
   );
 
+  const handleOpenQuickView = useCallback((product: Product, originRect?: DOMRect | null) => {
+    if (originRect && typeof window !== 'undefined') {
+      setQuickViewOrigin({
+        x: originRect.left + originRect.width / 2,
+        y: originRect.top + originRect.height / 2,
+      });
+    } else {
+      setQuickViewOrigin(null);
+    }
+    setQuickViewProduct(product);
+  }, []);
+
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -405,6 +418,7 @@ export default function App() {
 
         <Navbar
           categories={categories}
+          products={products}
           cartCount={cartCount}
           ordersCount={orders.length}
           wishlistCount={wishlistIds.length}
@@ -422,6 +436,7 @@ export default function App() {
             setShowNewOnly(false);
             setActiveCategory(cat);
           }}
+          onSelectProduct={handleOpenQuickView}
         />
 
         <main>
@@ -450,7 +465,7 @@ export default function App() {
             onSelectCategory={setActiveCategory}
             onClearNewOnly={() => setShowNewOnly(false)}
             onToggleWishlist={handleToggleWishlist}
-            onQuickView={setQuickViewProduct}
+            onQuickView={handleOpenQuickView}
             onOrderClick={handleOpenOrderPage}
             onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
           />
@@ -478,6 +493,7 @@ export default function App() {
 
         <ProductQuickViewModal
           product={quickViewProduct}
+          originPoint={quickViewOrigin}
           isWishlisted={quickViewProduct ? wishlistIds.includes(quickViewProduct.id) : false}
           onClose={() => setQuickViewProduct(null)}
           onToggleWishlist={handleToggleWishlist}

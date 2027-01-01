@@ -15,7 +15,11 @@ interface FooterProps {
   onOpenSizeGuide?: () => void;
 }
 
-export function Footer({ onJumpCollection, onJumpShowroom, onOpenSizeGuide }: FooterProps) {
+export function Footer({
+  onJumpCollection,
+  onJumpShowroom,
+  onOpenSizeGuide,
+}: FooterProps) {
   return (
     <footer
       id="visit-us"
@@ -176,29 +180,40 @@ export function Footer({ onJumpCollection, onJumpShowroom, onOpenSizeGuide }: Fo
           <p>সারা দেশে ডেলিভারি</p>
         </div>
 
-        {/* Developer Watermark & Credit Proof */}
-        <div className="relative mt-5 overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/90 p-4 sm:p-5 dark:border-white/10 dark:bg-[#081022]/85">
+        {/* Refined Developer Signature Bar */}
+        <div className="relative mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-slate-50 px-5 py-4 sm:px-6 sm:py-5 shadow-[0_12px_36px_-22px_rgba(15,23,42,0.22)] dark:border-white/10 dark:from-[#070E1F] dark:via-[#0B152C] dark:to-[#070E1F] dark:shadow-[0_18px_42px_-24px_rgba(0,0,0,0.85)]">
+          {/* Ultra-subtle metallic top hairline accent */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#0052CC]/45 to-transparent dark:via-[#00A3FF]/55"
+          />
+          {/* Tasteful whisper-light watermark texture */}
           <img
             src={DEV_WATERMARK_PHOTO}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute right-4 top-1/2 h-36 w-36 -translate-y-1/2 rounded-full object-cover object-top opacity-[0.14] dark:opacity-[0.16] grayscale contrast-125 select-none"
+            className="pointer-events-none absolute -right-6 top-1/2 h-32 w-32 -translate-y-1/2 rounded-full object-cover object-top opacity-[0.05] dark:opacity-[0.07] grayscale contrast-125 select-none"
           />
+
           <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3.5">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#0052CC]/35 ring-2 ring-white/70 shadow-sm dark:border-[#00A3FF]/45 dark:ring-white/10">
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-full border border-slate-300/80 ring-2 ring-[#0052CC]/15 shadow-sm dark:border-white/20 dark:ring-[#00A3FF]/25">
                 <img
                   src={DEV_WATERMARK_PHOTO}
-                  alt="ওয়েবসাইট ডেভেলপার"
-                  className="h-full w-full object-cover object-top opacity-90 contrast-[1.06]"
+                  alt="ডিজাইন ও ডেভেলপমেন্ট"
+                  className="h-full w-full object-cover object-top contrast-[1.06]"
                 />
               </div>
+
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-[#0052CC] dark:text-[#7DD3FC]">
-                  তৈরি ও ডিজাইন করেছেন
+                <p className="text-[11px] font-medium text-slate-500 dark:text-[#7DD3FC]/90">
+                  ডিজিটাল ডিজাইন ও ডেভেলপমেন্ট
                 </p>
-                <p className="mt-0.5 text-xs sm:text-sm font-medium text-[#0F172A] dark:text-slate-100">
-                  এমন ওয়েবসাইট বানাতে চাইলে যোগাযোগ করুন
+                <p className="mt-0.5 font-display text-sm sm:text-base font-bold leading-[1.35] text-[#0F172A] dark:text-white">
+                  RJ JIHAD <span aria-hidden="true">🥰🧑‍💻</span>
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  আপনার স্বপ্নের বা ব্যবসার জন্য আধুনিক ওয়েবসাইট চাইলে এখনই যোগাযোগ করুন।
                 </p>
               </div>
             </div>
@@ -206,19 +221,19 @@ export function Footer({ onJumpCollection, onJumpShowroom, onOpenSizeGuide }: Fo
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <a
                 href={`tel:+88${DEV_CONTACT_DISPLAY}`}
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0052CC]/60 hover:text-[#0052CC] dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:border-[#00A3FF]/60 dark:hover:text-[#7DD3FC] tabular-nums"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#0F172A] transition-all hover:border-[#0052CC]/50 hover:text-[#0052CC] dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:border-[#00A3FF]/50 dark:hover:text-[#7DD3FC] tabular-nums"
               >
-                <Phone className="h-3.5 w-3.5" />
+                <Phone className="h-3.5 w-3.5 opacity-80" />
                 {DEV_CONTACT_DISPLAY}
               </a>
               <a
                 href={DEV_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#25D366]/45 bg-[#25D366]/12 px-3.5 text-xs font-semibold text-[#15803d] transition-colors hover:bg-[#25D366]/20 dark:text-[#4ade80]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0F172A] px-3.5 text-xs font-semibold text-white transition-all hover:bg-[#0052CC] dark:bg-white dark:text-[#060B19] dark:hover:bg-[#7DD3FC]"
               >
-                <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
-                WhatsApp
+                <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366] dark:text-[#15803d]" />
+                যোগাযোগ করুন
               </a>
             </div>
           </div>

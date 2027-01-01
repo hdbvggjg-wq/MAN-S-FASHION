@@ -35,6 +35,11 @@ export function SeoHead({ products }: SeoHeadProps) {
 
     const scriptId = 'mf-product-schema-ld';
     let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (products.length === 0) {
+      script?.remove();
+      return;
+    }
+
     if (!script) {
       script = document.createElement('script');
       script.id = scriptId;

@@ -1,14 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, Ruler, ShieldCheck, ShoppingBag, Star, X } from 'lucide-react';
+import { Ruler, ShieldCheck, ShoppingBag, Star, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { WHATSAPP_NUMBER, formatBdt } from '../data/products';
 import { getDiscountPercent } from '../services/googleSheets';
 import type { Product, SizeOption } from '../types/store';
+import { LiquidHeartButton } from './LiquidHeartButton';
 import { StudioGarmentPlate } from './StudioGarmentPlate';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ProductQuickViewModalProps {
   product: Product | null;
+  originPoint?: { x: number; y: number } | null;
   isWishlisted: boolean;
   onClose: () => void;
   onToggleWishlist: (productId: string) => void;
@@ -19,6 +21,7 @@ interface ProductQuickViewModalProps {
 
 export function ProductQuickViewModal({
   product,
+  originPoint,
   isWishlisted,
   onClose,
   onToggleWishlist,
@@ -76,10 +79,25 @@ export function ProductQuickViewModal({
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 14 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            initial={{
+              opacity: 0,
+              scale: originPoint ? 0.82 : 0.94,
+              x:
+                originPoint && typeof window !== 'undefined'
+                  ? Math.max(-220, Math.min(220, (originPoint.x - window.innerWidth / 2) * 0.45))
+                  : 0,
+              y:
+                originPoint && typeof window !== 'undefined'
+                  ? Math.max(-180, Math.min(180, (originPoint.y - window.innerHeight / 2) * 0.45))
+                  : 18,
+            }}
+            animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+            exit={{
+              opacity: 0,
+              scale: originPoint ? 0.88 : 0.95,
+              y: 12,
+            }}
+            transition={{ type: 'spring', stiffness: 330, damping: 28 }}
             className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-2xl glass-panel shadow-[0_32px_90px_-16px_rgba(0,0,0,0.65)] md:grid-cols-12 max-h-[90vh]"
           >
             <button
@@ -213,15 +231,22 @@ export function ProductQuickViewModal({
                         type="button"
                         disabled={isSoldOut}
                         onClick={() => setSelectedSize(size)}
-                        className={`h-10 min-w-[50px] rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
+                        className={`relative h-10 min-w-[50px] rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
                           isSoldOut
                             ? 'cursor-not-allowed border-slate-200/70 bg-slate-100/60 text-slate-400 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-500'
                             : active
-                              ? 'cursor-pointer border-[#0052CC] bg-[#0052CC] text-white dark:border-[#00A3FF] dark:bg-[#0052CC]/55'
+                              ? 'cursor-pointer border-transparent text-white'
                               : 'cursor-pointer border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-white/15 dark:bg-white/5 dark:text-slate-300 dark:hover:border-white/35 dark:hover:text-white'
                         }`}
                       >
-                        {size}
+                        {active && (
+                          <motion.span
+                            layoutId="quickview-size-pill"
+                            transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                            className="absolute inset-0 rounded-xl bg-[#0052CC] dark:bg-[#0077E6] shadow-[0_6px_18px_-6px_rgba(0,82,204,0.6)]"
+                          />
+                        )}
+                        <span className="relative z-10">{size}</span>
                       </button>
                     );
                   })}
@@ -263,18 +288,17 @@ export function ProductQuickViewModal({
                     </button>
                   </>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onToggleWishlist(product.id)}
-                  aria-label={isWishlisted ? 'পছন্দের তালিকা থেকে সরান' : 'পছন্দের তালিকায় যুক্ত করুন'}
-                  className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                <LiquidHeartButton
+                  active={isWishlisted}
+                  onToggle={() => onToggleWishlist(product.id)}
+                  ariaLabel={isWishlisted ? 'পছন্দের তালিকা থেকে সরান' : 'পছন্দের তালিকায় যুক্ত করুন'}
+                  sizeClass="h-5 w-5"
+                  className={`h-12 w-12 shrink-0 rounded-xl border transition-colors ${
                     isWishlisted
-                      ? 'border-[#0052CC] bg-[#0052CC]/15 text-[#0052CC] dark:border-[#00A3FF]/60 dark:bg-[#0052CC]/40 dark:text-white'
+                      ? 'border-rose-400/70 bg-rose-500/10 text-rose-500 dark:border-rose-400/60 dark:bg-rose-500/15'
                       : 'border-slate-300 bg-white text-slate-600 hover:text-[#0F172A] dark:border-white/15 dark:bg-white/5 dark:text-slate-300 dark:hover:border-white/35 dark:hover:text-white'
                   }`}
-                >
-                  <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-current' : ''}`} />
-                </button>
+                />
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3.5 text-xs dark:border-white/10">

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   MapPin,
   Minus,
@@ -20,6 +21,7 @@ import {
   formatBdt,
 } from '../data/products';
 import type { CartItem, CodCustomerInfo, CodOrder, DeliveryArea } from '../types/store';
+import { HoldToConfirmButton } from './HoldToConfirmButton';
 import { StudioGarmentPlate } from './StudioGarmentPlate';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -83,10 +85,20 @@ export function CartDrawer({
     address?: string;
   }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState<'idle' | 'progress' | 'done'>('idle');
+  const submitTimerRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const addressInputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (submitTimerRef.current !== null) {
+        window.clearTimeout(submitTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const justOpened = isOpen && !wasOpenRef.current;
@@ -164,31 +176,39 @@ export function CartDrawer({
 
     setFieldErrors({});
     setIsSubmitting(true);
-    try {
-      const result = onSubmitOrder({
-        fullName: cleanName,
-        phone: cleanPhone,
-        deliveryArea,
-        address: cleanAddress,
-        note: note.trim() || undefined,
-      });
-      setFullName('');
-      setPhone('');
-      setAddress('');
-      setNote('');
-      setFieldErrors({});
-      setStep('orders');
+    setSubmitPhase('progress');
 
-      if (result && typeof (result as Promise<void>).catch === 'function') {
-        void (result as Promise<void>).catch(() => {
+    submitTimerRef.current = window.setTimeout(() => {
+      setSubmitPhase('done');
+      submitTimerRef.current = window.setTimeout(() => {
+        try {
+          const result = onSubmitOrder({
+            fullName: cleanName,
+            phone: cleanPhone,
+            deliveryArea,
+            address: cleanAddress,
+            note: note.trim() || undefined,
+          });
+          setFullName('');
+          setPhone('');
+          setAddress('');
+          setNote('');
+          setFieldErrors({});
+          setStep('orders');
+
+          if (result && typeof (result as Promise<void>).catch === 'function') {
+            void (result as Promise<void>).catch(() => {
+              setErrorMsg('এই মুহূর্তে অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন।');
+            });
+          }
+        } catch {
           setErrorMsg('এই মুহূর্তে অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন।');
-        });
-      }
-    } catch {
-      setErrorMsg('এই মুহূর্তে অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন।');
-    } finally {
-      setIsSubmitting(false);
-    }
+        } finally {
+          setIsSubmitting(false);
+          setSubmitPhase('idle');
+        }
+      }, 280);
+    }, 520);
   };
 
   const handlePlaceOrder = (e: FormEvent) => {
@@ -242,24 +262,38 @@ export function CartDrawer({
                     <button
                       type="button"
                       onClick={() => setStep('bag')}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         step === 'bag'
-                          ? 'bg-white text-[#0F172A] shadow-sm dark:bg-[#0052CC] dark:text-white'
+                          ? 'text-[#0F172A] dark:text-white'
                           : 'text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
-                      ব্যাগ ({bagCount})
+                      {step === 'bag' && (
+                        <motion.span
+                          layoutId="drawerTabPill"
+                          transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                          className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-[#0052CC]"
+                        />
+                      )}
+                      <span className="relative z-10">ব্যাগ ({bagCount})</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setStep('orders')}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         step === 'orders'
-                          ? 'bg-white text-[#0F172A] shadow-sm dark:bg-emerald-600 dark:text-white'
+                          ? 'text-[#0F172A] dark:text-white'
                           : 'text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
-                      অর্ডার ({orders.length})
+                      {step === 'orders' && (
+                        <motion.span
+                          layoutId="drawerTabPill"
+                          transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                          className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-emerald-600"
+                        />
+                      )}
+                      <span className="relative z-10">অর্ডার ({orders.length})</span>
                     </button>
                   </div>
                 )}
@@ -318,14 +352,12 @@ export function CartDrawer({
                               </p>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => onDeleteOrder(order.orderId)}
-                              aria-label={`অর্ডার ${order.orderId} মুছুন`}
-                              className="text-slate-400 hover:text-rose-500 cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            <HoldToConfirmButton
+                              onConfirm={() => onDeleteOrder(order.orderId)}
+                              ariaLabel={`অর্ডার ${order.orderId} চেপে ধরে মুছুন`}
+                              label="মুছুন"
+                              confirmingLabel="ধরে রাখুন"
+                            />
                           </div>
 
                           {/* Ordered Items */}
@@ -636,13 +668,20 @@ export function CartDrawer({
                             key={areaKey}
                             type="button"
                             onClick={() => setDeliveryArea(areaKey)}
-                            className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                            className={`relative overflow-hidden rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                               active
-                                ? 'border-[#0052CC] bg-[#0052CC]/10 text-[#0F172A] dark:border-[#00A3FF] dark:bg-[#0052CC]/30 dark:text-white'
+                                ? 'border-[#0052CC] text-[#0F172A] dark:border-[#00A3FF] dark:text-white'
                                 : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-white/12 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-white/30'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-1">
+                            {active && (
+                              <motion.span
+                                layoutId="checkoutAreaPill"
+                                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                className="absolute inset-0 bg-[#0052CC]/10 dark:bg-[#0052CC]/30"
+                              />
+                            )}
+                            <div className="relative z-10 flex items-center justify-between gap-1">
                               <span className="text-xs font-semibold">
                                 {areaKey === 'dhaka' ? 'ঈশ্বরগঞ্জের ভেতরে' : 'ঈশ্বরগঞ্জের বাইরে'}
                               </span>
@@ -650,7 +689,7 @@ export function CartDrawer({
                                 {areaKey === 'outside' ? `~${formatBdt(info.fee)}` : formatBdt(info.fee)}
                               </span>
                             </div>
-                            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="relative z-10 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                               {info.sublabel}
                             </p>
                           </button>
@@ -765,12 +804,65 @@ export function CartDrawer({
                       disabled={isSubmitting}
                       whileTap={{ scale: 0.98 }}
                       onClick={submitOrder}
-                      className="royal-btn flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white disabled:opacity-60 cursor-pointer"
+                      className={`relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-sm font-semibold text-white cursor-pointer transition-colors ${
+                        submitPhase === 'done'
+                          ? 'bg-emerald-600 shadow-[0_10px_28px_-10px_rgba(16,185,129,0.7)]'
+                          : 'royal-btn'
+                      }`}
                     >
-                      <WhatsAppIcon className="h-4 w-4" />
-                      {isSubmitting
-                        ? 'অর্ডার কনফার্ম হচ্ছে...'
-                        : `অর্ডার কনফার্ম করুন · ${formatBdt(grandTotal)}`}
+                      {/* Button to Progress live fill bar */}
+                      <AnimatePresence>
+                        {submitPhase === 'progress' && (
+                          <motion.span
+                            key="submit-progress-fill"
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+                            className="pointer-events-none absolute inset-0 origin-left bg-emerald-500/85"
+                          />
+                        )}
+                      </AnimatePresence>
+
+                      <AnimatePresence mode="wait" initial={false}>
+                        {submitPhase === 'done' ? (
+                          <motion.span
+                            key="btn-done"
+                            initial={{ scale: 0.7, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                            className="relative z-10 inline-flex items-center gap-2"
+                          >
+                            <Check className="h-4 w-4 stroke-[2.5]" />
+                            অর্ডার নিশ্চিত হয়েছে!
+                          </motion.span>
+                        ) : submitPhase === 'progress' ? (
+                          <motion.span
+                            key="btn-progress"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.16 }}
+                            className="relative z-10 inline-flex items-center gap-2"
+                          >
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" />
+                            অর্ডার কনফার্ম হচ্ছে...
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="btn-idle"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.16 }}
+                            className="relative z-10 inline-flex items-center gap-2"
+                          >
+                            <WhatsAppIcon className="h-4 w-4" />
+                            {`অর্ডার কনফার্ম করুন · ${formatBdt(grandTotal)}`}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </motion.button>
                     <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
                       অর্ডারটা সেভ হবে আর WhatsApp (01919350961)-এ রিসিট চলে যাবে।
